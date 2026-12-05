@@ -100,6 +100,13 @@ class Library
     // 16 byte record
     libRec_t list;
 
+    struct RecordHeader {
+      char firstCharacter;
+      byte code;
+    };
+    RecordHeader *recordHeaders = nullptr;
+
+    libRec_t readHeader(long address);
     libRec_t readRec(long address);
     void writeRec(long address, libRec_t data);
     void clearRec(long address);

@@ -37,6 +37,7 @@ void Intervalometer::poll() {
   // wait until exposure is done
   if (pressed == P_EXP_DONE && (long)(millis() - expDone) > 0) {
     // finish an exposure
+    completedCount++;
     pressed = P_WAIT;
     waitDone = millis() + (unsigned long)(expDelay*1000.0); // set wait time in ms
   } else
@@ -91,7 +92,7 @@ bool Intervalometer::isEnabled() {
 
 void Intervalometer::enable(bool state) {
   enabled = state;
-  if (enabled) { thisCount = expCount; pressed = P_EXP_START; } else { thisCount=0; pressed = P_STANDBY; }
+  if (enabled) { thisCount = expCount; completedCount = 0; pressed = P_EXP_START; } else { thisCount=0; pressed = P_STANDBY; }
 }
 
 bool Intervalometer::isOn() {

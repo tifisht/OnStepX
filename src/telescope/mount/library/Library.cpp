@@ -2,6 +2,7 @@
 // telescope celestial object library
 
 #include "Library.h"
+#include <new>
 
 #if defined(MOUNT_PRESENT)
 
@@ -10,6 +11,8 @@
 char const * objectStr[] = {"UNK", "OC", "GC", "PN", "DN", "SG", "EG", "IG", "KNT", "SNR", "GAL", "CN", "STR", "PLA", "CMT", "AST"};
 
 void Library::init() {
+  delete[] recordHeaders;
+  recordHeaders = nullptr;
   catalog = 0;
 
   byteMin = NV_LIBRARY_DATA_BASE;
@@ -27,6 +30,17 @@ void Library::init() {
   if (!nv.hasValidKey() || nv.isNull(byteMin, byteCount)) {
     VLF("MSG: Mount, library clearing NV storage area");
     clearAll();
+  }
+
+  // Scanning full records over I2C can block command processing for seconds.
+  // Only the first name character and catalog code are needed for navigation.
+  recordHeaders = new (std::nothrow) RecordHeader[recMax];
+  if (recordHeaders) {
+    for (long record = 0; record < recMax; record++) {
+      long address = record * rec_size + byteMin;
+      recordHeaders[record].firstCharacter = nv.read(address);
+      recordHeaders[record].code = nv.read(address + 11);
+    }
   }
 
    VF("MSG: Mount, library allocated "); V(recMax); VLF(" catalog records");
@@ -109,7 +123,7 @@ bool Library::firstRec() {
 
   // see if first record is for the currentLib
   recPos = 0;
-  work = readRec(recPos);
+  work = readHeader(recPos);
   int16_t cat = (int16_t)work.libRec.code >> 4;
   if (work.libRec.name[0] != '$' && cat == catalog) return true;
 
@@ -125,7 +139,7 @@ bool Library::nameRec() {
   recPos = -1;
   do {
     recPos++; if (recPos >= recMax) break;
-    work = readRec(recPos);
+    work = readHeader(recPos);
 
     cat = (int16_t)work.libRec.code >> 4;
 
@@ -144,7 +158,7 @@ bool Library::firstFreeRec() {
   recPos = -1;  
   do {
     recPos++; if (recPos >= recMax) break;
-    work = readRec(recPos);
+    work = readHeader(recPos);
 
     cat = (int16_t)work.libRec.code>>4;
   
@@ -162,7 +176,7 @@ bool Library::prevRec() {
   
   do {
     recPos--; if (recPos < 0) break;
-    work = readRec(recPos);
+    work = readHeader(recPos);
 
     cat = (int16_t)work.libRec.code >> 4;
     if (work.libRec.name[0] != '$' && cat == catalog) break;
@@ -179,7 +193,7 @@ bool Library::nextRec() {
  
   do {
     recPos++; if (recPos >= recMax) break;
-    work=readRec(recPos);
+    work=readHeader(recPos);
 
     cat = (int16_t)work.libRec.code >> 4;
     if (work.libRec.name[0] != '$' && cat == catalog) break;
@@ -198,7 +212,7 @@ bool Library::gotoRec(long num) {
   long c = 0;
   
   for (long l = 0; l < recMax; l++) {
-    work=readRec(l); r = l;
+    work=readHeader(l); r = l;
 
     cat = (int16_t)work.libRec.code >> 4;
     if (work.libRec.name[0] != '$' && cat == catalog) c++;
@@ -216,7 +230,7 @@ long Library::recCount()
   long c = 0;
   
   for (long l = 0; l < recMax; l++) {
-    work = readRec(l);
+    work = readHeader(l);
 
     cat = (int16_t)work.libRec.code >> 4;
     if (work.libRec.name[0] != '$' && cat == catalog) c++;
@@ -233,7 +247,7 @@ long Library::recCountAll() {
   long c = 0;
   
   for (long l = 0; l < recMax; l++) {
-    work = readRec(l);
+    work = readHeader(l);
 
     cat = (int16_t)work.libRec.code >> 4;
     if (cat >= 0 && cat <= 14) c++;
@@ -248,7 +262,7 @@ void Library::clearCurrentRec() {
 
   int16_t cat;
 
-  work = readRec(recPos);
+  work = readHeader(recPos);
 
   cat = (int16_t)work.libRec.code >> 4;
   if (cat == catalog) clearRec(recPos);
@@ -261,7 +275,7 @@ void Library::clearLib() {
   int16_t cat;
 
   for (long l = 0; l < recMax; l++) {
-    work = readRec(l);
+    work = readHeader(l);
 
     cat = (int16_t)work.libRec.code >> 4;
     if (cat == catalog) clearRec(l);
@@ -285,10 +299,27 @@ libRec_t Library::readRec(long address) {
   return work;
 }
 
+libRec_t Library::readHeader(long address) {
+  libRec_t work = {};
+  if (recordHeaders) {
+    work.libRec.name[0] = recordHeaders[address].firstCharacter;
+    work.libRec.code = recordHeaders[address].code;
+  } else {
+    long offset = address * rec_size + byteMin;
+    work.libRec.name[0] = nv.read(offset);
+    work.libRec.code = nv.read(offset + 11);
+  }
+  return work;
+}
+
 void Library::writeRec(long address, libRec_t data) {
   if (address >= 0 && address < recMax) {
     long l = address*rec_size + byteMin;
     for (int m = 0; m < 16; m++) nv.write(l+m, data.libRecBytes[m]);
+    if (recordHeaders) {
+      recordHeaders[address].firstCharacter = data.libRec.name[0];
+      recordHeaders[address].code = data.libRec.code;
+    }
   }
 }
 
@@ -297,6 +328,7 @@ void Library::clearRec(long address) {
     long l = address*rec_size+byteMin;
     int code = 15 << 4;
     nv.write(l + 11, (byte)code); // catalog code 15 = deleted
+    if (recordHeaders) recordHeaders[address].code = code;
   }
 }
 

@@ -19,6 +19,7 @@
 #include "site/Site.h"
 #include "st4/St4.h"
 #include "status/Status.h"
+#include "solar/SolarSystem.h"
 
 inline void mountWrapper() { mount.poll(); }
 inline void autostartWrapper() { mount.autostartPostponed(); }
@@ -285,6 +286,7 @@ void Mount::update() {
 }
 
 void Mount::poll() {
+  solarSystem.poll();
   #ifdef HAL_NO_DOUBLE_PRECISION
     #define DiffRange  0.0087266463F         // 30 arc-minutes in radians
     #define DiffRange2 0.017453292F          // 60 arc-minutes in radians

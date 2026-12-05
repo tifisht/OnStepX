@@ -13,6 +13,20 @@
 bool Features::command(char *reply, char *command, char *parameter, bool *supressFrame, bool *numericReply, CommandError *commandError) {
   *supressFrame = false;
 
+  // Extended intervalometer status, preserving the legacy GXXn reply format.
+  if (command[0] == 'G' && command[1] == 'X' && parameter[0] == 'X' &&
+      parameter[2] == 'S' && parameter[3] == 0) {
+    int i = parameter[1] - '1';
+    if (i < 0 || i > 7 || device[i].purpose != INTERVALOMETER) {
+      *commandError = CE_PARAM_FORM;
+      return true;
+    }
+    Intervalometer *timer = device[i].intervalometer;
+    sprintf(reply, "%d,%d,%d", timer->isEnabled(), timer->isOn(), timer->getCompletedCount());
+    *numericReply = false;
+    return true;
+  }
+
   // get auXiliary feature
   if (command[0] == 'G' && command[1] == 'X' && parameter[2] == 0) {
     // :GXXn#
@@ -56,13 +70,13 @@ bool Features::command(char *reply, char *command, char *parameter, bool *supres
         float v;
         int d;
         v = device[i].intervalometer->getExposure();
-        if (v < 1.0) d = 3; else if (v < 10.0) d = 2; else if (v < 30.0) d = 1; else d = 0;
+        d = 3;
         dtostrf(v, 0, d, s);
         strcat(reply, s);
         strcat(reply, ",");
 
         v = device[i].intervalometer->getDelay();
-        if (v < 10.0) d = 2; else if (v < 30.0) d = 1; else d = 0;
+        d = 3;
         dtostrf(v, 0, d, s);
         strcat(reply, s);
         strcat(reply, ",");

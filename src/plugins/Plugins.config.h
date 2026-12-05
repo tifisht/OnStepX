@@ -12,7 +12,12 @@
 
 // =================================================================================================================================
 
-#define PLUGIN1                       OFF //    OFF, Specify the class instance (same as plugin directory name) to enable.    Option
+#if defined(EQ_WIFI)
+#define PLUGIN1 website
+#include "website/Website.h"
+#else
+#define PLUGIN1 OFF
+#endif
 //#include "plugin1/Name.h"               //         Specify the header file to include the class.
 
 // *** Comment out PLUGIN1 above AND uncomment the following two lines to enable the sample plugin ***

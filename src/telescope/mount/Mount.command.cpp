@@ -126,6 +126,12 @@ bool Mount::command(char *reply, char *command, char *parameter, bool *supressFr
         }
       } else
 
+      // :GXTT#     Get configured tracking rate in Hz, including while stopped
+      if (parameter[0] == 'T' && parameter[1] == 'T' && parameter[2] == 0) {
+        sprintF(reply, "%0.5f", siderealToHz(trackingRate));
+        *numericReply = false;
+      } else
+
       // :GXTD#     Get tracking rate offset Dec in arc-seconds/sidereal second
       //            Returns: n.nnnnnn#
       if (parameter[0] == 'T' && parameter[1] == 'D' && parameter[2] == 0) {
@@ -426,7 +432,9 @@ bool Mount::command(char *reply, char *command, char *parameter, bool *supressFr
         if (park.state != PS_PARKED) {
       #endif
       tracking(true);
-      if (!limits.isEnabled()) tracking(false);
+      #if LIMIT_STRICT == ON
+        if (!limits.isEnabled()) tracking(false);
+      #endif
       #if GOTO_FEATURE == ON
         } else *commandError = CE_PARKED;
       #endif

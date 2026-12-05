@@ -285,6 +285,9 @@ class Axis {
     // checks if slew is active on this axis
     bool isSlewing();
 
+    // 0 idle, 1 accelerating, 2 slewing, 3 decelerating.
+    uint8_t motionPhase();
+
     // returns 1 if departing origin or -1 if approaching target
     inline int getRampDirection() { return motor->getRampDirection(); }
 

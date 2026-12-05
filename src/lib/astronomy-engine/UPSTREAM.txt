@@ -1,0 +1,7 @@
+Astronomy Engine by Don Cross
+https://github.com/cosinekitty/astronomy
+Commit 865d3da7d8112bbc7911238052c6af4aaf877181
+MIT License, see LICENSE.
+Local adaptation in astronomy.c defines ASTRONOMY_ENGINE_NO_CURRENT_TIME
+for Arduino ESP32. EQ-T supplies the OnStep RTC time explicitly to the
+ephemeris calculations. The optional OS-clock helper is excluded.

@@ -669,6 +669,19 @@ float Axis::getFrequency() {
   return motor->getFrequencySteps()/settings.stepsPerMeasure;
 }
 
+uint8_t Axis::motionPhase() {
+  if (autoRate == AR_NONE) return 0;
+  if (autoRate == AR_RATE_BY_TIME_END || autoRate == AR_RATE_BY_TIME_ABORT) return 3;
+  if (autoRate == AR_RATE_BY_DISTANCE) {
+    if (motor->getTargetDistanceSteps() == 0) return 0;
+    if (fabs(rampFreq) + slewAccelRateFs < slewFreq) {
+      return motor->getRampDirection() < 0 ? 3 : 1;
+    }
+  }
+  if (fabs(freq) + slewAccelRateFs < slewFreq) return 1;
+  return 2;
+}
+
 // gets backlash frequency in "measures" (degrees, microns, etc.) per second
 float Axis::getBacklashFrequency() {
   return backlashFreq;

@@ -1,0 +1,9 @@
+{
+  "source": "SIMBAD, CDS, Harvard mirror TAP",
+  "endpoint": "https://simbad.cfa.harvard.edu/simbad/sim-tap/sync",
+  "retrieved": "2026-11-12",
+  "coordinates": "ICRS (J2000 axes), rounded to whole seconds for OnStep text import",
+  "count": 110,
+  "M102": "SIMBAD M 102 identification, NGC 5866",
+  "types": "Galaxy subtypes map to GAL. GlC to GC, OpC to OC, stellar groups without a matching class to UNK or STR. M8/M16/M17/M20 use CN. HII and reflection nebulae without a matching OnStep class use UNK."
+}

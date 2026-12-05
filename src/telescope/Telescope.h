@@ -4,6 +4,8 @@
 
 #include "../Common.h"
 #include "../libApp/commands/ProcessCmds.h"
+#include "ControllerStatus.h"
+#include <atomic>
 
 #ifndef ANALOG_WRITE_RANGE
   #define ANALOG_WRITE_RANGE 255
@@ -51,11 +53,25 @@ class Telescope {
 
     void statusInit();
 
+    ControllerStatus controllerStatus();
+    void recordActionResult(const char *command, CommandError error);
+    bool beginFirmwareUpdate();
+    void cancelFirmwareUpdate() { updateDeadline.store(0); }
+    void renewFirmwareUpdate() { updateDeadline.store(millis() + 30000UL); }
+    bool isFirmwareUpdating() {
+      uint32_t deadline = updateDeadline.load();
+      return deadline != 0 && int32_t(deadline - millis()) > 0;
+    }
+
     bool ready = false;
 
     float mcuTemperature;
 
   private:
+    // A lost web reply or abandoned upload must not leave motion locked indefinitely.
+    std::atomic<uint32_t> updateDeadline{0};
+    CommandError lastActionError = CE_NONE;
+    uint32_t lastActionTime = 0;
     Firmware firmware;
     int16_t reticleBrightness = RETICLE_LED_DEFAULT;
 };

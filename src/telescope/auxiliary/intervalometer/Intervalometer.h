@@ -27,6 +27,7 @@ class Intervalometer {
     float getCurrentCount();
     float getCount();
     void setCount(float c);
+    int getCompletedCount() { return completedCount; }
 
     bool isEnabled();
     void enable(bool state);
@@ -46,6 +47,7 @@ class Intervalometer {
     float expDelay = 0.0F;
     int expCount = 0;
     int thisCount = 0;
+    int completedCount = 0;
 
     unsigned long expDone = 0;
     unsigned long waitDone = 0;

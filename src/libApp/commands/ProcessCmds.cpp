@@ -120,6 +120,7 @@ void CommandProcessor::poll() {
     bool supressFrame = false;
 
     commandError = command(reply, buffer.getCmd(), buffer.getParameter(), &supressFrame, &numericReply);
+    telescope.recordActionResult(buffer.getCmd(), commandError);
 
     if (numericReply) {
       if (commandError != CE_NONE && commandError != CE_1) strcpy(reply,"0"); else strcpy(reply,"1");
@@ -159,6 +160,37 @@ void CommandProcessor::poll() {
 
     buffer.flush();
   }
+}
+
+bool CommandProcessor::executeFrame(const char *frame, char *reply, size_t capacity) {
+  if (!frame || !reply || capacity < 80 || strlen(frame) >= 80) return false;
+  Buffer parsed;
+  parsed.init(MOUNT_TYPE);
+  for (const char *cursor = frame; *cursor; ++cursor) parsed.add(*cursor);
+  if (!parsed.ready()) return false;
+  reply[0] = 0;
+  bool numericReply = true;
+  bool suppressFrame = false;
+  CommandError error = command(reply, parsed.getCmd(), parsed.getParameter(), &suppressFrame, &numericReply);
+  telescope.recordActionResult(parsed.getCmd(), error);
+  if (numericReply) {
+    strcpy(reply, error == CE_NONE || error == CE_1 ? "1" : "0");
+    suppressFrame = true;
+  }
+  if (reply[0] || parsed.checksum) {
+    if (parsed.checksum) {
+      if (strlen(reply) + 4 >= capacity) return false;
+      appendChecksum(reply);
+      strcat(reply, parsed.getSeq());
+      suppressFrame = false;
+    }
+    if (!suppressFrame) {
+      if (strlen(reply) + 1 >= capacity) return false;
+      strcat(reply, "#");
+    }
+  }
+  if (error != CE_NULL) lastCommandError = error;
+  return true;
 }
 
 CommandError CommandProcessor::command(char *reply, char *command, char *parameter, bool *supressFrame, bool *numericReply) {

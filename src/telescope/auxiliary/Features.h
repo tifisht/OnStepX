@@ -63,6 +63,7 @@ class Features {
     bool command(char *reply, char *command, char *parameter, bool *supressFrame, bool *numericReply, CommandError *commandError);
 
     void poll();
+    bool exposureActive();
 
     inline void deviceOff(int index) { device[index].value = 0; digitalWriteEx(device[index].pin, LOW); }
  

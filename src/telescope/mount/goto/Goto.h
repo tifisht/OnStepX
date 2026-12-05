@@ -43,6 +43,7 @@ class Goto {
 
     // goto to equatorial target position (Native coordinate system) using the defaut preferredPierSide
     CommandError request();
+    CommandError request(Coordinate coords) { return request(coords, settings.preferredPierSide); }
 
     // goto equatorial position (Native or Mount coordinate system)
     CommandError request(Coordinate coords, PierSideSelect pierSideSelect, bool native = true);

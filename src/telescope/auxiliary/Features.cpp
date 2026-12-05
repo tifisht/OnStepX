@@ -122,4 +122,12 @@ void Features::poll() {
 
 Features features;
 
+bool Features::exposureActive() {
+  for (const Device &item : device) {
+    if (item.purpose == INTERVALOMETER && item.intervalometer &&
+        (item.intervalometer->isEnabled() || item.intervalometer->isOn())) return true;
+  }
+  return false;
+}
+
 #endif

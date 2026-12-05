@@ -117,7 +117,7 @@ void SerialWrapper::begin(long baud) {
     if (isChannel(channel++)) SERIAL_ST4.begin(baud);
   #endif
   #ifdef SERIAL_BT
-    //if (isChannel(channel++)) SERIAL_BT.begin(SERIAL_BT_NAME); // started early in .ino file
+    channel++; // Bluetooth starts in HAL; preserve subsequent channel indices.
   #endif
   #ifdef SERIAL_PIP1
     if (isChannel(channel++)) SERIAL_PIP1.begin(9996, 10L*1000L, true);

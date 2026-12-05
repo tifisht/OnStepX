@@ -52,7 +52,7 @@
   #define SERIAL_BT_BEGIN()
 #endif
 
-#if SERIAL_BT_MODE != OFF && SERIAL_IP_MODE != OFF
+#if SERIAL_BT_MODE != OFF && SERIAL_IP_MODE != OFF && !defined(EQ_ALLOW_WIFI_BT)
   #error "Configuration (Config.h): SERIAL_BT_MODE and SERIAL_IP_MODE can't be enabled at the same time, disable one or both options."
 #endif
 

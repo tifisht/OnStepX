@@ -11,6 +11,21 @@
 
 bool WifiManager::init() {
   if (!active) {
+    #if defined(ESP32) && DEBUG != OFF
+      static bool eventsRegistered = false;
+      if (!eventsRegistered) {
+        WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
+          if (event == ARDUINO_EVENT_WIFI_AP_STACONNECTED) {
+            SERIAL_DEBUG.printf("MSG: WiFi client connected, aid=%u heap=%u\n", info.wifi_ap_staconnected.aid, ESP.getFreeHeap());
+          }
+          if (event == ARDUINO_EVENT_WIFI_AP_STADISCONNECTED) {
+            SERIAL_DEBUG.printf("MSG: WiFi client disconnected, aid=%u heap=%u\n", info.wifi_ap_stadisconnected.aid, ESP.getFreeHeap());
+          }
+          if (event == ARDUINO_EVENT_WIFI_AP_STOP) SERIAL_DEBUG.println("MSG: WiFi AP stopped");
+        });
+        eventsRegistered = true;
+      }
+    #endif
 
     #ifdef NV_WIFI_SETTINGS_BASE
       if (WifiSettingsSize < sizeof(WifiSettings)) { nv.initError = true; DL("ERR: WifiManager::init(), WifiSettingsSize error"); }
@@ -21,6 +36,25 @@ bool WifiManager::init() {
       }
 
       nv.readBytes(NV_WIFI_SETTINGS_BASE, &settings, sizeof(WifiSettings));
+      #ifdef EQ_AP_SSID_MIGRATION_FROM
+        if (strcmp(settings.ap.ssid, EQ_AP_SSID_MIGRATION_FROM) == 0) {
+          strlcpy(settings.ap.ssid, AP_SSID, sizeof(settings.ap.ssid));
+          nv.writeBytes(NV_WIFI_SETTINGS_BASE, &settings, sizeof(WifiSettings));
+          VLF("MSG: WiFi, migrated AP name to EQ-T");
+        }
+      #endif
+      #ifdef EQ_AP_MIGRATION_FROM
+        const uint8_t oldAddress[4] = EQ_AP_MIGRATION_FROM;
+        const uint8_t newAddress[4] = AP_IP_ADDR;
+        const uint8_t newGateway[4] = AP_GW_ADDR;
+        if (memcmp(settings.ap.ip, oldAddress, sizeof(oldAddress)) == 0 ||
+            memcmp(settings.ap.gw, oldAddress, sizeof(oldAddress)) == 0) {
+          memcpy(settings.ap.ip, newAddress, sizeof(newAddress));
+          memcpy(settings.ap.gw, newGateway, sizeof(newGateway));
+          nv.writeBytes(NV_WIFI_SETTINGS_BASE, &settings, sizeof(WifiSettings));
+          VLF("MSG: WiFi, migrated AP address and gateway to 192.168.8.1");
+        }
+      #endif
     #endif
 
     IPAddress ap_ip = IPAddress(settings.ap.ip);
@@ -64,11 +98,14 @@ bool WifiManager::init() {
   TryAgain:
     if (settings.accessPointEnabled && !settings.stationEnabled) {
       VLF("MSG: WiFi, starting Soft AP");
-      WiFi.softAP(settings.ap.ssid, settings.ap.pwd, settings.ap.channel);
+      if (!WiFi.mode(WIFI_AP) || !WiFi.softAPConfig(ap_ip, ap_gw, ap_sn) ||
+          !WiFi.softAP(settings.ap.ssid, settings.ap.pwd, settings.ap.channel)) {
+        DLF("ERR: WiFi AP initialization failed");
+        return false;
+      }
       #if defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32C3)
         WiFi.setTxPower(WIFI_POWER_8_5dBm);
       #endif
-      WiFi.mode(WIFI_AP);
     } else
     if (!settings.accessPointEnabled && settings.stationEnabled) {
       VLF("MSG: WiFi, starting Station");
@@ -92,7 +129,7 @@ bool WifiManager::init() {
     delay(100);
     
     if (settings.stationEnabled && !sta->dhcpEnabled) WiFi.config(sta_ip, sta_gw, sta_sn);
-    if (settings.accessPointEnabled) WiFi.softAPConfig(ap_ip, ap_gw, ap_sn);
+    if (settings.accessPointEnabled && settings.stationEnabled) WiFi.softAPConfig(ap_ip, ap_gw, ap_sn);
 
     // wait for connection
     if (settings.stationEnabled) { for (int i = 0; i < 8; i++) if (WiFi.status() != WL_CONNECTED) delay(1000); else break; }

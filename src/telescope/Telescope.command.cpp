@@ -20,6 +20,7 @@
 #include "mount/pec/Pec.h"
 #include "mount/site/Site.h"
 #include "mount/status/Status.h"
+#include "mount/solar/SolarSystem.h"
 #include "rotator/Rotator.h"
 #include "focuser/Focuser.h"
 #include "auxiliary/Features.h"
@@ -31,7 +32,19 @@
 
 bool Telescope::command(char reply[], char command[], char parameter[], bool *supressFrame, bool *numericReply, CommandError *commandError) {
 
+  if (isFirmwareUpdating() && command[0] != 'G' && command[0] != 'Q' && command[0] != 6) {
+    *commandError = CE_0;
+    *numericReply = true;
+    // Preserve silent command framing for clients that keep querying during an upload.
+    if (command[0] == 'R' || (command[0] == 'M' && strchr("ewnsg", command[1])) ||
+        (command[0] == 'T' && strchr("SLQK+-R", command[1])) ||
+        ((command[0] == 'F' || command[0] == 'f') && strchr("+-QZHhF", command[1]))) *numericReply = false;
+    return true;
+  }
+
   #ifdef MOUNT_PRESENT
+    if (solarSystem.command(reply, command, parameter, numericReply, commandError)) return true;
+    solarSystem.beforeCommand(command, parameter);
     if (mount.command(reply, command, parameter, supressFrame, numericReply, commandError)) return true;
     if (guide.command(reply, command, parameter, supressFrame, numericReply, commandError)) return true;
     if (gpio.command(reply, command, parameter, supressFrame, numericReply, commandError)) return true;

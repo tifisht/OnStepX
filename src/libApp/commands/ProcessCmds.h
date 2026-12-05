@@ -16,6 +16,9 @@ class CommandProcessor {
     // check for incomming commands and send responses
     void poll();
 
+    // Execute one complete internal request from the OnStep scheduler thread.
+    bool executeFrame(const char *frame, char *reply, size_t capacity);
+
     // pass along commands as required for processing
     CommandError command(char *reply, char *command, char *parameter, bool *supressFrame, bool *numericReply);
 

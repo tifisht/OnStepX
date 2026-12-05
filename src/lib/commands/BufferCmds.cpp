@@ -76,8 +76,9 @@ char* Buffer::getCmd() {
 char* Buffer::getParameter() {
   // the remaining parameter
   pb[0] = 0;
-  if (cbp > 4) memmove(pb, (char *)&cb[3], cbp-4);
-  pb[cbp-4] = 0;
+  int length = cbp > 4 ? cbp - 4 : 0;
+  if (length > 0) memmove(pb, (char *)&cb[3], length);
+  pb[length] = 0;
   return pb;
 }
 
